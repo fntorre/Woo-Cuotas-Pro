@@ -7,6 +7,32 @@ class WCL_Calculator {
         $qty = get_post_meta($product_id, '_wcl_installments_qty', true);
         $interest = get_post_meta($product_id, '_wcl_installments_interest', true);
 
+        // 1. Buscar regla de precio que aplique
+        $price_rule_qty = null;
+        $price_rule_interest = null;
+        
+        if (class_exists('WCL_Price_Rules')) {
+            $price_rules = WCL_Price_Rules::get_rules();
+            
+            foreach ($price_rules as $rule) {
+                if ($price >= $rule['min_price']) {
+                    $price_rule_qty = $rule['qty'];
+                    $price_rule_interest = $rule['interest'];
+                    break; // Las reglas están ordenadas descendentes por precio
+                }
+            }
+        }
+
+        // 2. Si no hay override del producto, aplicar regla de precio
+        if (!$qty && $price_rule_qty !== null) {
+            $qty = $price_rule_qty;
+        }
+
+        if ($interest === '' && $price_rule_interest !== null) {
+            $interest = $price_rule_interest;
+        }
+
+        // 3. Si no hay regla de precio, usar default global
         if (!$qty) {
             $qty = get_option('wcl_installments_qty', 6);
         }
@@ -15,6 +41,7 @@ class WCL_Calculator {
             $interest = get_option('wcl_installments_interest', 0);
         }
 
+        // 4. Reglas por categoría (override de todo lo anterior si existen)
         $categories = wp_get_post_terms($product_id, 'product_cat');
 
         if (!empty($categories)) {

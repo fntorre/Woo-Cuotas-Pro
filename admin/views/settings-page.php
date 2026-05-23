@@ -65,9 +65,81 @@ Texto opcional debajo de las cuotas
 
 <hr>
 
+<h2>Reglas por Precio</h2>
+
+<p>Define cuotas automáticas según el precio del producto. Ejemplo: 12 cuotas sin interés a partir de $500.000</p>
+
+<table class="widefat">
+    <thead>
+        <tr>
+            <th>Precio mínimo</th>
+            <th>Cuotas</th>
+            <th>Interés (%)</th>
+            <th>Acción</th>
+        </tr>
+    </thead>
+    <tbody id="wcl-price-rules-list">
+        <?php
+        if (class_exists('WCL_Price_Rules')) {
+            $rules = WCL_Price_Rules::get_rules();
+            foreach ($rules as $index => $rule):
+        ?>
+        <tr class="wcl-rule-row" data-index="<?php echo $index; ?>">
+            <td><?php echo wc_price($rule['min_price']); ?></td>
+            <td><?php echo $rule['qty']; ?> cuotas</td>
+            <td><?php echo $rule['interest']; ?>%</td>
+            <td>
+                <button type="button" class="button button-small wcl-delete-rule" data-index="<?php echo $index; ?>">
+                    Eliminar
+                </button>
+            </td>
+        </tr>
+        <?php
+            endforeach;
+        }
+        ?>
+    </tbody>
+</table>
+
+<br>
+
+<fieldset class="wcl-add-rule">
+    <legend>Agregar nueva regla</legend>
+    <table>
+        <tr>
+            <th><label for="wcl_min_price">Precio mínimo</label></th>
+            <td>
+                <input type="number" id="wcl_min_price" name="wcl_min_price" placeholder="500000" min="0" step="1000">
+            </td>
+        </tr>
+        <tr>
+            <th><label for="wcl_rule_qty">Cuotas</label></th>
+            <td>
+                <input type="number" id="wcl_rule_qty" name="wcl_rule_qty" placeholder="12" min="1">
+            </td>
+        </tr>
+        <tr>
+            <th><label for="wcl_rule_interest">Interés (%)</label></th>
+            <td>
+                <input type="number" id="wcl_rule_interest" name="wcl_rule_interest" placeholder="0" min="0" step="0.01">
+            </td>
+        </tr>
+        <tr>
+            <td colspan="2">
+                <button type="button" id="wcl-add-rule-btn" class="button button-primary">
+                    Agregar regla
+                </button>
+            </td>
+        </tr>
+    </table>
+</fieldset>
+
+<hr>
+
 <h2>Features PRO activas</h2>
 
 <ul>
+<li>Reglas por precio</li>
 <li>Reglas por categoría</li>
 <li>Override por producto</li>
 <li>Shortcodes</li>
@@ -76,3 +148,111 @@ Texto opcional debajo de las cuotas
 </ul>
 
 </div>
+
+<script>
+jQuery(function($) {
+    const nonce = '<?php echo wp_create_nonce('wcl_price_rules_nonce'); ?>';
+
+    $('#wcl-add-rule-btn').on('click', function(e) {
+        e.preventDefault();
+
+        const minPrice = $('#wcl_min_price').val();
+        const qty = $('#wcl_rule_qty').val();
+        const interest = $('#wcl_rule_interest').val() || 0;
+
+        if (!minPrice || !qty) {
+            alert('Por favor completa precio mínimo y cuotas');
+            return;
+        }
+
+        $.ajax({
+            url: ajaxurl,
+            type: 'POST',
+            data: {
+                action: 'wcl_save_price_rule',
+                nonce: nonce,
+                min_price: minPrice,
+                qty: qty,
+                interest: interest
+            },
+            success: function(response) {
+                if (response.success) {
+                    location.reload();
+                } else {
+                    alert('Error: ' + response.data);
+                }
+            },
+            error: function() {
+                alert('Error al guardar la regla');
+            }
+        });
+    });
+
+    $(document).on('click', '.wcl-delete-rule', function(e) {
+        e.preventDefault();
+
+        if (!confirm('¿Estás seguro de que quieres eliminar esta regla?')) {
+            return;
+        }
+
+        const index = $(this).data('index');
+        const row = $(this).closest('.wcl-rule-row');
+
+        $.ajax({
+            url: ajaxurl,
+            type: 'POST',
+            data: {
+                action: 'wcl_delete_price_rule',
+                nonce: nonce,
+                index: index
+            },
+            success: function(response) {
+                if (response.success) {
+                    row.fadeOut(function() {
+                        $(this).remove();
+                    });
+                } else {
+                    alert('Error: ' + response.data);
+                }
+            },
+            error: function() {
+                alert('Error al eliminar la regla');
+            }
+        });
+    });
+});
+</script>
+
+<style>
+.wcl-add-rule {
+    background: #f9f9f9;
+    border: 1px solid #ddd;
+    padding: 20px;
+    margin: 20px 0;
+}
+
+.wcl-add-rule legend {
+    padding: 10px 0;
+    font-weight: bold;
+    font-size: 14px;
+}
+
+.wcl-add-rule table {
+    width: 100%;
+}
+
+.wcl-add-rule th {
+    text-align: left;
+    padding: 10px 10px 10px 0;
+    width: 200px;
+}
+
+.wcl-add-rule td {
+    padding: 10px 0;
+}
+
+.wcl-add-rule input[type="number"] {
+    width: 300px;
+}
+</style>
+
