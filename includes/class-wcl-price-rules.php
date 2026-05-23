@@ -23,14 +23,16 @@ class WCL_Price_Rules {
         update_option(self::OPTION_KEY, json_encode($rules));
     }
 
-    public static function add_rule($min_price, $qty, $interest = 0) {
+    public static function add_rule($min_price, $qty, $interest = 0, $badge_text = '', $financing_legend = '') {
 
         $rules = self::get_rules();
         
         $rules[] = [
             'min_price' => (float) $min_price,
             'qty' => (int) $qty,
-            'interest' => (float) $interest
+            'interest' => (float) $interest,
+            'badge_text' => sanitize_text_field($badge_text),
+            'financing_legend' => sanitize_text_field($financing_legend)
         ];
 
         // Ordenar por precio mínimo (descendente) para buscar más fácilmente
@@ -63,12 +65,14 @@ class WCL_Price_Rules {
         $min_price = isset($_POST['min_price']) ? sanitize_text_field($_POST['min_price']) : 0;
         $qty = isset($_POST['qty']) ? sanitize_text_field($_POST['qty']) : 0;
         $interest = isset($_POST['interest']) ? sanitize_text_field($_POST['interest']) : 0;
+        $badge_text = isset($_POST['badge_text']) ? sanitize_text_field($_POST['badge_text']) : '';
+        $financing_legend = isset($_POST['financing_legend']) ? sanitize_text_field($_POST['financing_legend']) : '';
 
         if ($min_price < 0 || $qty <= 0) {
             wp_send_json_error('Valores inválidos');
         }
 
-        self::add_rule($min_price, $qty, $interest);
+        self::add_rule($min_price, $qty, $interest, $badge_text, $financing_legend);
 
         wp_send_json_success([
             'rules' => self::get_rules(),

@@ -75,6 +75,8 @@ Texto opcional debajo de las cuotas
             <th>Precio mínimo</th>
             <th>Cuotas</th>
             <th>Interés (%)</th>
+            <th>Texto badge</th>
+            <th>Leyenda financiación</th>
             <th>Acción</th>
         </tr>
     </thead>
@@ -88,6 +90,8 @@ Texto opcional debajo de las cuotas
             <td><?php echo wc_price($rule['min_price']); ?></td>
             <td><?php echo $rule['qty']; ?> cuotas</td>
             <td><?php echo $rule['interest']; ?>%</td>
+            <td><?php echo esc_html($rule['badge_text'] ?? '(global)'); ?></td>
+            <td><?php echo esc_html($rule['financing_legend'] ?? '(global)'); ?></td>
             <td>
                 <button type="button" class="button button-small wcl-delete-rule" data-index="<?php echo $index; ?>">
                     Eliminar
@@ -125,6 +129,18 @@ Texto opcional debajo de las cuotas
             </td>
         </tr>
         <tr>
+            <th><label for="wcl_rule_badge_text">Texto badge</label></th>
+            <td>
+                <input type="text" id="wcl_rule_badge_text" name="wcl_rule_badge_text" placeholder="ej: sin interés (dejar vacío para usar global)">
+            </td>
+        </tr>
+        <tr>
+            <th><label for="wcl_rule_financing_legend">Leyenda financiación</label></th>
+            <td>
+                <input type="text" id="wcl_rule_financing_legend" name="wcl_rule_financing_legend" placeholder="dejar vacío para usar global">
+            </td>
+        </tr>
+        <tr>
             <td colspan="2">
                 <button type="button" id="wcl-add-rule-btn" class="button button-primary">
                     Agregar regla
@@ -159,6 +175,8 @@ jQuery(function($) {
         const minPrice = $('#wcl_min_price').val();
         const qty = $('#wcl_rule_qty').val();
         const interest = $('#wcl_rule_interest').val() || 0;
+        const badgeText = $('#wcl_rule_badge_text').val() || '';
+        const financingLegend = $('#wcl_rule_financing_legend').val() || '';
 
         if (!minPrice || !qty) {
             alert('Por favor completa precio mínimo y cuotas');
@@ -173,7 +191,9 @@ jQuery(function($) {
                 nonce: nonce,
                 min_price: minPrice,
                 qty: qty,
-                interest: interest
+                interest: interest,
+                badge_text: badgeText,
+                financing_legend: financingLegend
             },
             success: function(response) {
                 if (response.success) {

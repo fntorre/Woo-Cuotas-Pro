@@ -1,6 +1,7 @@
 <?php
 
-$badge = get_option('wcl_badge_text', 'sin interés');
+$badge = $installments['badge_text'] ?? get_option('wcl_badge_text', 'sin interés');
+$financing_legend = $installments['financing_legend'] ?? get_option('wcl_financing_legend', '');
 
 $text = sprintf(
     'Hasta %dx de %s %s',
@@ -18,13 +19,10 @@ CUOTAS
 
 <div class="wcl-installments-text">
 <?php echo wp_kses_post($text); ?>
-<?php
-$legend = get_option('wcl_financing_legend', '');
-?>
 
-<?php if ($legend): ?>
+<?php if ($financing_legend): ?>
 <div class="wcl-legend">
-    <?php echo esc_html($legend); ?>
+    <?php echo esc_html($financing_legend); ?>
 </div>
 <?php endif; ?>
 </div>
